@@ -18,34 +18,46 @@
  * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  */
 
-
 #pragma once
 
-#include <stdatomic.h>
-#include <stdint.h>
 #include "ew32_osa_api.h"
+#include <stdatomic.h>
 
-#define EW32_SPINLOCK_INIT { ATOMIC_FLAG_INIT }
+#define EW32_SPINLOCK_INIT     0
+#define EW32_SPINLOCK_TOKEN    47836983
 
-#define ew32_spinlock_init( L ) ew32_osa_spinlock_init(L)
-#define ew32_spinlock_lock( L ) ew32_osa_spinlock_lock(L)
-#define ew32_spinlock_unlock( L ) ew32_osa_spinlock_unlock(L)
+#define ew32_osa_token_spinlock_lock(spin,tk,ticks)   ew32_osa_spinlock_lock_ex((spin), ew32_osa_task_current(EW32_NO), (tk), (ticks))
+#define ew32_osa_token_spinlock_unlock(spin,tk)       ew32_osa_spinlock_unlock_ex((spin), ew32_osa_task_current(EW32_NO), (tk))
+#define ew32_osa_token_spinlock_trylock(spin,tk)      ew32_osa_spinlock_lock_ex((spin), ew32_osa_task_current(EW32_NO), (tk), 0)
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+#define ew32_osa_spinlock_lock(spin,ticks) ew32_osa_spinlock_lock_ex((spin), ew32_osa_task_current(EW32_NO), EW32_SPINLOCK_TOKEN, (ticks))
+#define ew32_osa_spinlock_unlock(spin)     ew32_osa_spinlock_unlock_ex((spin), ew32_osa_task_current(EW32_NO), EW32_SPINLOCK_TOKEN)
+#define ew32_osa_spinlock_trylock(spin)    ew32_osa_spinlock_lock_ex((spin), ew32_osa_task_current(EW32_NO), EW32_SPINLOCK_TOKEN, 0)
+
+
+EW32_BEGIN_HEADER
 
 typedef struct {
-    atomic_bool flag; // true = locked, false = unlocked
-    ew32_osa_task_t holder;
+    atomic_int tk;       
+    ew32_osa_task_t holder; 
 } ew32_spinlock_t;
 
-void ew32_osa_spinlock_init(ew32_spinlock_t *lock);
-void ew32_osa_spinlock_lock(ew32_spinlock_t *lock);
-void ew32_osa_spinlock_unlock(ew32_spinlock_t *lock);
+ew32_error_t    ew32_osa_spinlock_init(ew32_spinlock_t *lock);
 
+ew32_error_t    ew32_osa_spinlock_lock_ex(ew32_spinlock_t *lock,
+                                          ew32_osa_task_t ctask,
+                                          ew32_i32_t tk,
+                                          ew32_i32_t ticks);
 
-#ifdef __cplusplus
-}
-#endif
+ew32_error_t    ew32_osa_spinlock_unlock_ex(ew32_spinlock_t *lock, 
+                                            ew32_osa_task_t ctask, 
+                                            ew32_i32_t tk);
+
+/* Nicht-blockierende Hilfsfunktionen für Diagnose, Treiber-Status und ISR/Polling */
+ew32_bool_t     ew32_osa_spinlock_is_locked(const ew32_spinlock_t *lock);
+ew32_i32_t      ew32_osa_spinlock_token(const ew32_spinlock_t *lock);
+ew32_osa_task_t ew32_osa_spinlock_holder(const ew32_spinlock_t *lock);
+ew32_error_t    ew32_osa_spinlock_force_reset(ew32_spinlock_t *lock);
+
+EW32_END_HEADER
 

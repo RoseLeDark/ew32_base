@@ -36,6 +36,8 @@
 #define EW32_DEVICE_ERROR_NOT_USED      8   /**< Error/State: not used */
 #define EW32_DEVICE_ERROR_ALLREADY_INIT 9   /**< Error: Device is already initialized or in use. */
 #define EW32_DEVICE_ERROR_INVALID_PATH 10   /**< Error: Invalid path provided. */
+#define EW32_DEVICE_ERROR_NOTALLOW     11
+#define EW32_DEVICE_ERROR_TIMEOUT      12
 
 #define EW32_ERROR_OK                   EW32_DEVICE_NO_ERROR
 #define EW32_ERROR_NULL                 EW32_DEVICE_ERROR_NULL   

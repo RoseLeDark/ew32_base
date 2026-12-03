@@ -4,11 +4,18 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdarg.h>
-#include <stdatomic.h>
 
 #include "ew32_base/ew32_config.h"
+#include "ew32_base/ew32_error.h"
 #include <ew32_base/osa/ew32_osa_spinlock.h>
 #include <ew32_base/osa/ew32_osa_api.h>
+
+#if EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_ATOMIC
+#define EW32_LOGGING_TOKEN 6746573
+#endif
+
+#define LOGGING(I) ___ew32_logging_handle__784__[I]
+#define LOGINDEX   ___ew32_logging_index__367__
 
 struct logging_handler_struct {
     logging_handler handle;
@@ -16,35 +23,42 @@ struct logging_handler_struct {
     ew32_ui8_t maxLevel;
     #if EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_ATOMIC
     ew32_spinlock_t lock;
+    ew32_i32_t timeout;
     #elif EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_MUTEX
     ew32_semaphore_t lock;
+    ew32_i32_t timeout;
     #endif
-};
-struct logging_handler_struct ___ew32_logging_handle[EW32_LOGGING_NUMOFHANDLER] = {NULL};
-ew32_ui8_t __index = 0;
-
-
-int8_t xewLoggingInitEx(logging_handler handle, ew32_ui8_t minLevel, ew32_ui8_t maxLevel) {
     
-    if(__index >= EW32_LOGGING_NUMOFHANDLER) return -1;
+};
+struct logging_handler_struct LOGGING(EW32_LOGGING_NUMOFHANDLER) = {NULL};
+ew32_ui8_t LOGINDEX = 0;
 
-    ___ew32_logging_handle[__index].handle = handle;
-    ___ew32_logging_handle[__index].minLevel = minLevel;
-    ___ew32_logging_handle[__index].maxLevel = maxLevel;
+
+ew32_i8_t ew32_logging_init_ex(logging_handler handle, ew32_ui8_t minLevel, ew32_ui8_t maxLevel, ew32_i32_t timeout) {
+    
+    if(LOGINDEX >= EW32_LOGGING_NUMOFHANDLER) return -1;
+
+    LOGGING(LOGINDEX).handle = handle;
+    LOGGING(LOGINDEX).minLevel = minLevel;
+    LOGGING(LOGINDEX).maxLevel = maxLevel;
     #if EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_ATOMIC
-        ew32_spinlock_init( &___ew32_logging_handle[__index].lock );
+        ew32_osa_spinlock_init( &LOGGING(LOGINDEX).lock );
+        LOGGING(LOGINDEX).timeout = timeout;
     #elif EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_MUTEX
-   ___ew32_logging_handle[__index].lock = ew32_semaphore_create(EW32_SEMAPHORE_BIN_MUTEX);
+        LOGGING(LOGINDEX).lock = ew32_osa_smph_binary_create();
+        LOGGING(LOGINDEX).timeout = timeout;
     #endif
 
+    
 
-    int8_t _ret = __index;
-    __index++;
+
+    ew32_i8_t _ret = (ew32_i8_t)LOGINDEX;
+    LOGINDEX++;
 
     return _ret;
 }
-int8_t xewLoggingSerial(ew32_ui8_t level, const char* tag, const char* text, ...) {
-    if( EW32_LOGGING_MIN_LEVEL > level) return 1;
+ew32_i8_t ew32_logging_send(ew32_ui8_t level, const char* tag, const char* text, ...) {
+    if( EW32_LOGGING_MIN_LEVEL > level) return -EW32_DEVICE_ERROR_INVALID_ARG;
 
 
     char loc_buf[64];
@@ -69,25 +83,31 @@ int8_t xewLoggingSerial(ew32_ui8_t level, const char* tag, const char* text, ...
     }
     va_end(arg);
 
+    
+    for(int i=0; i < LOGINDEX; i++) {
+  
     #if EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_ATOMIC
-        ew32_spinlock_lock(&___ew32_logging_handle[__index].lock );
+        if(ew32_osa_token_spinlock_lock(&LOGGING(i).lock, EW32_LOGGING_TOKEN, LOGGING(i).timeout ) != EW32_ERROR_OK) 
+            continue;
     #elif EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_MUTEX
-        ew32_semaphore_lock(___ew32_logging_handle[__index].lock, EW32_INFINITY);
+        if(ew32_osa_smph_lock_ex(LOGGING(i).lock, LOGGING(i).timeout, EW32_NO) != EW32_ERROR_OK) 
+            continue;
     #endif
-
-    for(int i=0; i<__index; i++) {
-        if(level >= ___ew32_logging_handle[i].minLevel && level <= ___ew32_logging_handle[i].maxLevel) {
-            if(___ew32_logging_handle[i].handle != NULL) {
-                ___ew32_logging_handle[i].handle(level, tag, temp);
+        if(level >= LOGGING(i).minLevel && level <= LOGGING(i).maxLevel) {
+            if(LOGGING(i).handle != NULL) {
+                LOGGING(i).handle(level, tag, temp);
             }
         }
+
+    #if EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_ATOMIC
+        ew32_osa_token_spinlock_unlock(&LOGGING(i).lock, EW32_LOGGING_TOKEN );
+    #elif EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_MUTEX
+        ew32_osa_smph_unlock_ex(LOGGING(i).lock, EW32_NO);
+    #endif
+        
     }
     
-    #if EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_ATOMIC
-        ew32_spinlock_unlock(&___ew32_logging_handle[__index].lock );
-    #elif EW32_LOGGING_LOCKAPI == EW32_LOGGING_LOCKAPI_MUTEX
-        ew32_semaphore_unlock(___ew32_logging_handle[__index].lock);
-    #endif
+    
     
     if(temp != loc_buf) {
         free(temp);
@@ -96,17 +116,17 @@ int8_t xewLoggingSerial(ew32_ui8_t level, const char* tag, const char* text, ...
     return 0;
 }
 
-void xewSetLoggingLevel(ew32_ui8_t index, ew32_ui8_t minLevel, ew32_ui8_t maxLevel) {
+void ew32_logging_set_level(ew32_ui8_t index, ew32_ui8_t minLevel, ew32_ui8_t maxLevel) {
     if(index < EW32_LOGGING_NUMOFHANDLER) {
-        ___ew32_logging_handle[index].minLevel =  (EW32_LOGGING_MIN_LEVEL <= minLevel) ? EW32_LOGGING_MIN_LEVEL : minLevel;
-        ___ew32_logging_handle[index].maxLevel = maxLevel;
+        LOGGING(index).minLevel =  (EW32_LOGGING_MIN_LEVEL <= minLevel) ? EW32_LOGGING_MIN_LEVEL : minLevel;
+        LOGGING(index).maxLevel = maxLevel;
     }
 }
 
-ew32_ui8_t xewGetLoggingLevel(ew32_ui8_t index) {
+ew32_i8_t ew32_logging_get_level(ew32_ui8_t index) {
     if(index < EW32_LOGGING_NUMOFHANDLER) {
-        return ___ew32_logging_handle[index].minLevel;
+        return LOGGING(index).minLevel;
     }
-    return 0;
+    return -1;
 }
 

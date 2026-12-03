@@ -1,31 +1,40 @@
 {
   "name": "ew32_base",
-  "version": "0.5.01",
-  "description": "base lib for ew32_devm and ew32_driver libs",
-  "keywords": "device, device manager, vfs",
-  "repository":
-  {
+  "version": "0.6.4",
+  "description": "Portable C/C++ core foundation library providing types, OS abstraction layer (OSA), hardware abstraction layer (HAL), and multi-handler logging for embedded SoCs",
+  "keywords": [
+    "embedded",
+    "hal",
+    "osa",
+    "freertos",
+    "spinlock",
+    "logging",
+    "esp32",
+    "rp2350"
+  ],
+  "repository": {
     "type": "git",
     "url": "https://github.com/RoseLeDark/ew32_base.git"
   },
-  "authors":
-  [
+  "authors": [
     {
-      "name": "Anber-Sophia Schroeck",
-      "email": "anbersophia.schroeck@gmail.com"
+      "name": "Amber-Sophia Schroeck",
+      "email": "ambersophia.schroeck@gmail.com"
     }
   ],
   "examples": [
-      {
-          "name": "example",
-          "base": "example/",
-          "files": [
-              "arduino.cpp"
-          ]
-      }
-    ],
+    {
+      "name": "example",
+      "base": "example/",
+      "files": [
+        "arduino.cpp"
+      ]
+    }
+  ],
   "license": "EUPL-1.2",
   "homepage": "https://github.com/RoseLeDark/ew32_base/",
-  "frameworks": "arduino",
+  "frameworks": [
+    "arduino"
+  ],
   "platforms": "*"
 }

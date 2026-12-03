@@ -1,6 +1,47 @@
 # Changelog
 
-## Version 0.5.01
+## Version 0.6.4
+### Added
+- **Token-based Spinlock API (`ew32_base/osa/ew32_osa_spinlock.h`):**
+  - Added owner-token validation (`ew32_i32_t tk`) alongside task-holder tracking (`ew32_osa_task_t holder`) so only the acquiring token/context can release a lock.
+  - Added tick-based timeout support (`ticks < 0` / `EW32_INFINITY` for blocking spin, `ticks == 0` for non-blocking check, `ticks > 0` for tick-bounded wait).
+  - Added `ew32_osa_spinlock_lock_ex` and `ew32_osa_spinlock_unlock_ex` core functions plus convenience macros:
+    - Token-specific: `ew32_osa_token_spinlock_lock(spin, tk, ticks)`, `ew32_osa_token_spinlock_unlock(spin, tk)`, `ew32_osa_token_spinlock_trylock(spin, tk)`
+    - Default-token (`EW32_SPINLOCK_TOKEN`): `ew32_osa_spinlock_lock(spin, ticks)`, `ew32_osa_spinlock_unlock(spin)`, `ew32_osa_spinlock_trylock(spin)`
+  - Added non-blocking inspection and recovery helpers: `ew32_osa_spinlock_is_locked`, `ew32_osa_spinlock_token`, `ew32_osa_spinlock_holder`, and `ew32_osa_spinlock_force_reset`.
+- **Header Linkage Macros (`ew32_base/ew32_types.h`):**
+  - Added `EW32_BEGIN_HEADER` and `EW32_END_HEADER` to standardize `extern "C"` header guards across C and C++ builds.
+- **Variadic Logging Macros (`ew32_base/ew32_logging.h`):**
+  - Added `__VA_ARGS__` support directly to `ew32_logging_debug`, `ew32_logging_info`, `ew32_logging_warn`, `ew32_logging_error`, and `ew32_logging_critical`.
+
+### Changed
+- **Unified Logging API (`ew32_base/ew32_logging.h`):**
+  - Renamed logging entry points to match the `ew32_` naming convention:
+    - `xewLoggingInitEx` -> `ew32_logging_init_ex(handle, minLevel, maxLevel, timeout)` (now supports configurable lock acquisition timeout in ticks)
+    - `xewLoggingSerial` -> `ew32_logging_send`
+    - `xewSetLoggingLevel` -> `ew32_logging_set_level`
+    - `xewGetLoggingLevel` -> `ew32_logging_get_level`
+    - `xewLoggingDebug` / `xewLoggingInfo` / `xewLoggingWarning` / `xewLoggingError` / `xewLoggingCritical` -> `ew32_logging_debug` / `ew32_logging_info` / `ew32_logging_warn` / `ew32_logging_error` / `ew32_logging_critical`
+  - Added `ew32_logging_init` convenience macros defaulting `minLevel` to `EW32_LOGGING_MIN_LEVEL`.
+- **Spinlock API Naming & Signature (`ew32_base/osa/ew32_osa_spinlock.h`):**
+  - Updated `ew32_osa_spinlock_init` to return `ew32_error_t`.
+  - Standardized all spinlock macros under the `ew32_osa_` prefix to clearly indicate OSA layer ownership.
+- **Core Type Definitions (`ew32_base/ew32_types.h`):**
+  - Adjusted `ew32_file_t` and `ew32_devid_t` width scaling based on `EW32_MAX_OPEN_FILES`.
+
+### Removed
+- **Legacy Spinlock Macros:** Removed unprefixed `ew32_spinlock_{init, lock, unlock}` compatibility macros.
+- **Legacy Logging Macros:** Removed `xewLogging*` and single-argument `xewLogging*1` macros in favor of variadic `ew32_logging_*` macros.
+
+### Warning / Notes
+- **Breaking API Changes (0.5.01 -> 0.6.4):**
+  - Update all spinlock calls to `ew32_osa_spinlock_*` or `ew32_osa_token_spinlock_*` and supply a tick timeout (`EW32_INFINITY` for blocking behavior).
+  - Spinlocks are strictly intended for **non-ISR** contexts; for ISR-safe synchronization, use the `ew32_osa_smph_*_isr` semaphore API.
+  - Update all logging calls from `xewLogging*` to `ew32_logging_*`.
+  - Note: Check `ew32_logging_init` macro definitions in `ew32_logging.h` if using both 2-argument and 3-argument variants, as C preprocessor macros do not overload by argument count.
+---
+
+## Version 0.5.1
 ### Add
 - Add new Types and remove bugs in osa level in rpi core task init system 
 - Add ew32_version.h and ew32_types.h

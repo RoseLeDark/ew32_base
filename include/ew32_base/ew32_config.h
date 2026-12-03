@@ -84,3 +84,10 @@
 #endif
 
 
+#ifdef __cplusplus
+#define EW32_BEGIN_HEADER extern "C" {
+#define EW32_END_HEADER }
+#else
+#define EW32_BEGIN_HEADER 
+#define EW32_END_HEADER 
+#endif

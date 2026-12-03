@@ -72,9 +72,7 @@
 #define ew32_osa_smph_owner( HANDLE )              ew32_osa_semph_ifowner( (HANDLE) , ew32_osa_task_current(EW32_NO), EW32_NO )        
 #define ew32_osa_smph_owner_isr( HANDLE )          ew32_osa_semph_ifowner( (HANDLE) , ew32_osa_task_current(EW32_YES), EW32_YES ) 
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+EW32_BEGIN_HEADER
 
 typedef void (* ew32_task_handle)( void * );
 typedef ew32_ui8_t* ew32_osa_csec_t;
@@ -111,18 +109,18 @@ ew32_semaphore_t    ew32_osa_smph_mutex_create();
 ew32_semaphore_t    ew32_osa_smph_binary_create();
 ew32_semaphore_t    ew32_osa_smph_counting_create(ew32_ui32_t baseCount, ew32_ui32_t startCount);
 
-ew32_error_t        ew32_osa_smph_lock_ex(ew32_semaphore_t handle, int32_t timeout, ew32_ui8_t isr);
+ew32_error_t        ew32_osa_smph_lock_ex(ew32_semaphore_t handle, ew32_i32_t timeout, ew32_ui8_t isr);
 ew32_error_t        ew32_osa_smph_unlock_ex(ew32_semaphore_t handle, ew32_ui8_t isr);
-ew32_error_t        ew32_osa_smph_desroy(ew32_semaphore_t handle);
+ew32_error_t        ew32_osa_smph_destroy(ew32_semaphore_t handle);
 
 ew32_ui32_t         ew32_osa_smph_getcount(ew32_semaphore_t handle);
 
 
-ew32_bool_t         ew32_osa_semph_ifowner(ew32_semaphore_t handle, ew32_osa_task_t task, const ew32_ui8_t isr);
+ew32_bool_t         ew32_osa_smph_ifowner(ew32_semaphore_t handle, ew32_osa_task_t task, const ew32_ui8_t isr);
 
 ew32_semaphore_t    ew32_osa_smph_recursive_create();
 
-ew32_error_t        ew32_osa_smph_recursive_lock(ew32_semaphore_t handle, int32_t timeout);
+ew32_error_t        ew32_osa_smph_recursive_lock(ew32_semaphore_t handle, ew32_i32_t timeout);
 ew32_error_t        ew32_osa_smph_recursive_unlock(ew32_semaphore_t handle);
 
 
@@ -139,8 +137,6 @@ ew32_error_t        ew32_osa_delay_until(ew32_ui32_t* lastTime, const ew32_ui32_
 void                ew32_osa_cli();
 void                ew32_osa_sti();
 
-uint64_t            ew32_osa_getticks();
+ew32_ui64_t            ew32_osa_getticks();
 
-#ifdef __cplusplus
-}
-#endif
+EW32_END_HEADER

@@ -12,11 +12,11 @@ int8_t __logging_handler(ew32_ui8_t level, const char* tag, const char* text) {
 void setup() {
    Serial.begin(115200);
 
-   xewLoggingInitEx(&__logging_handler, EW32_LOGGING_LEVEL_DEBUG, EW32_LOGGING_LEVEL_CRITICAL);
+   ew32_logging_init(&__logging_handler, EW32_LOGGING_LEVEL_CRITICAL);
 
    ew32_osa_task_init();
 
-   xewLoggingSerial(EW32_LOGGING_LEVEL_INFO, "MAIN", "Initializing Example binary mutex...\n");
+   ew32_logging_info("MAIN", "Initializing Example binary mutex...\n");
    __logging_lock = ew32_osa_smph_binary_create();
 
 }
@@ -28,7 +28,7 @@ void loop(void) {
    if( (__last_ticks - __ticks) >= 1000) {
       __last_ticks = __ticks;
       ew32_osa_smph_lock(__logging_lock, EW32_INFINITY);
-      xewLoggingSerial(EW32_LOGGING_LEVEL_INFO, "MAIN", "Hello from ew32 example binary mutex!\n");
+      ew32_logging_info("MAIN", "Hello from ew32 example binary mutex!\n");
       ew32_osa_smph_unlock(__logging_lock);
    }
 

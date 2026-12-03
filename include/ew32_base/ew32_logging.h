@@ -24,62 +24,57 @@
 #include "ew32_config.h"
 #include "ew32_types.h"
 
-/* Log-Level Definitionen */
-
-
 #if EW32_LOGGING_MIN_LEVEL <= EW32_LOGGING_LEVEL_DEBUG
-#define xewLoggingDebug(tag, text)    xewLoggingSerial(EW32_LOGGING_LEVEL_DEBUG, (tag), (text) )
-#define xewLoggingDebug1(tag, text, ARG)    xewLoggingSerial(EW32_LOGGING_LEVEL_DEBUG, (tag), (text), ARG )
+#define ew32_logging_debug(tag, text, ...) \
+    ew32_logging_send(EW32_LOGGING_LEVEL_DEBUG, (tag), (text), ##__VA_ARGS__)
 #else
-#define xewLoggingDebug(tag, text)  
-#define xewLoggingDebug1(tag, text, ARG)   
+
+#define ew32_logging_debug(tag, text, ...)
 #endif
 
 #if EW32_LOGGING_MIN_LEVEL <= EW32_LOGGING_LEVEL_INFO
-#define xewLoggingInfo(tag, text )     xewLoggingSerial(EW32_LOGGING_LEVEL_INFO, (tag), (text) )
-#define xewLoggingInfo1(tag, text, ARG )     xewLoggingSerial(EW32_LOGGING_LEVEL_INFO, (tag), (text), ARG )
+#define ew32_logging_info(tag, text, ...) \
+    ew32_logging_send(EW32_LOGGING_LEVEL_INFO, (tag), (text), ##__VA_ARGS__)
 #else
-#define xewLoggingInfo(tag, text )    
-#define xewLoggingInfo1(tag, text, ARG )  
+
+#define ew32_logging_info(tag, text, ...)
 #endif
 
 #if EW32_LOGGING_MIN_LEVEL <= EW32_LOGGING_LEVEL_WARNING
-#define xewLoggingWarning(tag, text )  xewLoggingSerial(EW32_LOGGING_LEVEL_WARNING, (tag), (text) )
-#define xewLoggingWarning1(tag, text, ARG )  xewLoggingSerial(EW32_LOGGING_LEVEL_WARNING, (tag), (text), ARG )
+#define ew32_logging_warn(tag, text, ...) \
+    ew32_logging_send(EW32_LOGGING_LEVEL_WARNING, (tag), (text), ##__VA_ARGS__)
 #else
-#define xewLoggingWarning(tag, text)   
-#define xewLoggingWarning1(tag, text, ARG ) 
+#define ew32_logging_warn(tag, text, ...)
 #endif
 
 #if EW32_LOGGING_MIN_LEVEL <= EW32_LOGGING_LEVEL_ERROR
-#define xewLoggingError(tag, text )    xewLoggingSerial(EW32_LOGGING_LEVEL_ERROR, (tag), (text) )
-#define xewLoggingError1(tag, text, ARG )    xewLoggingSerial(EW32_LOGGING_LEVEL_ERROR, (tag), (text), ARG )
+#define ew32_logging_error(tag, text, ...) \
+    ew32_logging_send(EW32_LOGGING_LEVEL_ERROR, (tag), (text), ##__VA_ARGS__)
 #else
-#define xewLoggingError(tag, text) 
-#define xewLoggingError1(tag, text, ARG )   
+#define ew32_logging_error(tag, text, ...)
 #endif
 
 #if EW32_LOGGING_MIN_LEVEL <= EW32_LOGGING_LEVEL_CRITICAL
-#define xewLoggingCritical(tag, text ) xewLoggingSerial(EW32_LOGGING_LEVEL_CRITICAL, (tag), (text) )
-#define xewLoggingCritical1(tag, text, ARG ) xewLoggingSerial(EW32_LOGGING_LEVEL_CRITICAL, (tag), (text), ARG )
+#define ew32_logging_critical(tag, text, ...) \
+    ew32_logging_send(EW32_LOGGING_LEVEL_CRITICAL, (tag), (text), ##__VA_ARGS__)
 #else
-#define xewLoggingCritical(tag, text)    
-#define xewLoggingCritical1(tag, text, ARG )
+#define ew32_logging_critical(tag, text, ...)
 #endif
 
 
 
+#define ew32_logging_initx(HANDLE, MAXLEVEL, TICKS_TIMEOUT) \
+    ew32_logging_init_ex( (HANDLE), EW32_LOGGING_MIN_LEVEL, (MAXLEVEL), TICKS_TIMEOUT)
 
+#define ew32_logging_init(HANDLE, MAXLEVEL) \
+    ew32_logging_init_ex( (HANDLE), EW32_LOGGING_MIN_LEVEL, (MAXLEVEL), EW32_INFINITY)
 
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+EW32_BEGIN_HEADER
 
 typedef int8_t (* logging_handler)(ew32_ui8_t level, const char* tag, const char* text);
 
 // return the number of the new handler, or -1 if no more handlers can be added
-int8_t xewLoggingInitEx(logging_handler handle, ew32_ui8_t minLevel, ew32_ui8_t maxLevel);
+ew32_i8_t ew32_logging_init_ex(logging_handler handle, ew32_ui8_t minLevel, ew32_ui8_t maxLevel, ew32_i32_t timeout);
 /**
  * Zentrale Logging-Funktion.
  * 
@@ -88,7 +83,7 @@ int8_t xewLoggingInitEx(logging_handler handle, ew32_ui8_t minLevel, ew32_ui8_t 
  * @param level Log-Level des Eintrags (z.B. EW32_LOGGING_LEVEL_INFO)
  * @return      0 bei Erfolg, Fehlercode ungleich 0 bei Fehlschlag
  */
-int8_t xewLoggingSerial(ew32_ui8_t level, const char* tag, const char* text, ...);
+ew32_i8_t ew32_logging_send(ew32_ui8_t level, const char* tag, const char* text, ...);
 
 /**
  * Setzt das minimale globale Log-Level. Eintrags-Level unterhalb
@@ -97,15 +92,13 @@ int8_t xewLoggingSerial(ew32_ui8_t level, const char* tag, const char* text, ...
  * @param level Das minimale auszugebende Log-Level
  * @return      0 bei Erfolg, Fehlercode ungleich 0 bei Fehlschlag
  */
-void xewSetLoggingLevel(ew32_ui8_t index, ew32_ui8_t minLevel, ew32_ui8_t maxLevel);
+void ew32_logging_set_level(ew32_ui8_t index, ew32_ui8_t minLevel, ew32_ui8_t maxLevel);
 
 /**
  * Gibt das aktuell aktive minimale Log-Level zurück.
  */
-ew32_ui8_t xewGetLoggingLevel(ew32_ui8_t index);
+ew32_i8_t ew32_logging_get_level(ew32_ui8_t index);
 
-#ifdef __cplusplus
-}
-#endif
+EW32_END_HEADER
 
 

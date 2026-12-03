@@ -28,6 +28,8 @@
 #include <freertos/task.h>
 #include <freertos/semphr.h>
 
+#define EW32_TASK_T_NULL   ( (ew32_osa_task_t)0 )
+
 typedef TaskHandle_t        ew32_osa_task_t;
 typedef SemaphoreHandle_t   ew32_semaphore_t;
 
@@ -52,14 +54,10 @@ typedef SemaphoreHandle_t   ew32_semaphore_t;
 #define  ew32_osa_delay(X)                   vTaskDelay( (X) )
 #define  ew32_osa_delay_until(LASTTIME, INC) xTaskDelayUntil( (LASTTIME), (INC) )
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+EW32_BEGIN_HEADER
 
 
 void ew32_osa_task_yield(uint8_t isr);
 
 
-#ifdef __cplusplus
-}
-#endif
+EW32_END_HEADER
